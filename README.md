@@ -20,7 +20,7 @@ npm test
 npm run build
 ~~~
 
-The development server runs on port 5173. The API base URL is configured centrally in src/config/env.ts.
+The development server runs on port 5173. The API base URL is configured centrally in src/config/env.ts. Detailed UI and phase documentation is centralized in `../docs/`; begin with `../docs/02-design-system/` and `../docs/04-phase-reports/phase-01-report.md`.
 
 ## Independent deployment
 
@@ -28,4 +28,4 @@ The development server runs on port 5173. The API base URL is configured central
 docker compose up --build
 ~~~
 
-The frontend Compose project contains only the frontend service and serves static files through Nginx. Set VITE_API_BASE_URL in .env before building. Changing a container environment variable after the Vite build does not change the generated browser assets. See docs/DEPLOYMENT.md.
+The frontend Compose project contains only the frontend service and serves static files through Nginx. Set VITE_API_BASE_URL in .env before building. Changing a container environment variable after the Vite build does not change the generated browser assets. See `../docs/07-deployment/development-setup.md` and `../docs/07-deployment/deployment-architecture.md`.
