@@ -1,0 +1,2 @@
+import type { PendingMarkingItem } from './types';
+export const pendingMarking: PendingMarkingItem[] = [{ id:'MK-01', examination:'A/L Physics — Unit 03', subject:'Physics', marker:'D. Wijesinghe', scripts:42, dueDate:'Nov 16, 2026', status:'Due soon' }, { id:'MK-02', examination:'Grade 9 Science Term Test', subject:'Science', marker:'Science team', scripts:58, dueDate:'Nov 20, 2026', status:'Assigned' }, { id:'MK-03', examination:'A/L Chemistry — Unit 02', subject:'Chemistry', marker:'Not assigned', scripts:26, dueDate:'Nov 22, 2026', status:'Not assigned' }];
