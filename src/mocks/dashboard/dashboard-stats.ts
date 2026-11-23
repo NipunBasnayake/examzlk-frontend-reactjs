@@ -1,0 +1,2 @@
+import type { DashboardStat } from './types';
+export const dashboardStats: DashboardStat[] = [{ label:'Total students', value:'1,248', supporting:'+12.5% this term', trend:'up', icon:'users', tone:'blue' }, { label:'Active examinations', value:'08', supporting:'2 scheduled this week', trend:'up', icon:'calendar', tone:'teal' }, { label:'Questions in bank', value:'3,642', supporting:'+8.2% this month', trend:'up', icon:'layers', tone:'purple' }, { label:'Pending marking', value:'126', supporting:'18 fewer than last week', trend:'down', icon:'clipboard', tone:'orange' }];
