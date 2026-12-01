@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const authState = { token: null as string | null, ready: true };
+const authState = vi.hoisted(() => ({ token: null as string | null, ready: true }));
 vi.mock('../app/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../app/auth')>();
   return { ...actual, useAuth: () => authState };
