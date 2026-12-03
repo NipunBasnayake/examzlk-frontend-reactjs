@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Breadcrumbs, Button, Card, Field, Input, PageHeader, SearchInput, Textarea } from '../components/ui';
 import { archiveSubject, createSubject, listSubjects, updateSubject, type AcademicSubject } from '../services/api/academic';
 export function SubjectsPage(){
  const [items,setItems]=useState<AcademicSubject[]>([]);const [query,setQuery]=useState('');const [code,setCode]=useState('');const [name,setName]=useState('');const [description,setDescription]=useState('');const [editing,setEditing]=useState<AcademicSubject|null>(null);const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');
- const load=async()=>{setLoading(true);try{setItems(await listSubjects(query));setError('');}catch{setError('Unable to load subjects. Check your workspace connection.');}finally{setLoading(false);}};
- useEffect(()=>{void load();},[query]);const reset=()=>{setEditing(null);setCode('');setName('');setDescription('');};
+ const load=useCallback(async()=>{setLoading(true);try{setItems(await listSubjects(query));setError('');}catch{setError('Unable to load subjects. Check your workspace connection.');}finally{setLoading(false);}},[query]);
+ useEffect(()=>{void load();},[load]);const reset=()=>{setEditing(null);setCode('');setName('');setDescription('');};
  const submit=async(e:FormEvent)=>{e.preventDefault();setSaving(true);try{if(editing)await updateSubject(editing.id,{name,description});else await createSubject({code,name,description});toast.success(editing?'Subject updated':'Subject created');reset();await load();}catch{toast.error('Could not save subject. Check whether the code already exists.');}finally{setSaving(false);}};
  const edit=(item:AcademicSubject)=>{setEditing(item);setCode(item.code);setName(item.name);setDescription(item.description??'');};
  const archive=async(item:AcademicSubject)=>{if(!window.confirm('Archive '+item.name+'?'))return;try{await archiveSubject(item.id);toast.success('Subject archived');await load();}catch{toast.error('Unable to archive subject');}};
