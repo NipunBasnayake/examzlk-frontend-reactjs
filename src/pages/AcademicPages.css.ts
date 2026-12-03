@@ -1,1 +1,0 @@
-@import './AcademicPages.styles.css';
