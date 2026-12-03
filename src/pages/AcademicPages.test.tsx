@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { ClassesPage, SubjectsPage } from './AcademicPages';
 
+vi.mock('../app/auth',()=>({useAuth:()=>({workspaceContext:{permissions:['subject.read','subject.manage','class.read','class.manage']}})}));
 vi.mock('../services/api/academic', () => ({
   listSubjects: vi.fn().mockResolvedValue([]),
   createSubject: vi.fn().mockResolvedValue({ id: 'subject-1' }),
