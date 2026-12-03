@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import './AcademicPages.styles.css';
 import { Breadcrumbs, Button, Card, EmptyState, Icon, Input, PageHeader, SearchInput, SectionHeader, Textarea } from '../components/ui';
 import { archiveClass, archiveSubject, createClass, createSubject, listClasses, listSubjects, updateClass, updateSubject, type AcademicClass, type AcademicSubject } from '../services/api/academic';
 
