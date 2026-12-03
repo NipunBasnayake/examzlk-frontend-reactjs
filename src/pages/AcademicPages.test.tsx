@@ -18,7 +18,7 @@ describe('Academic management pages', () => {
   it('shows the subject empty state and opens the create form', async () => {
     render(<SubjectsPage />);
     expect(await screen.findByText('No subjects yet')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /add subject/i }));
+    fireEvent.click(screen.getAllByRole('button', { name: /add subject/i })[0]);
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getByLabelText('Subject code')).toBeTruthy();
   });
