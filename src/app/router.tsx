@@ -3,8 +3,6 @@ import { App, Dashboard, Placeholder, WorkspaceLayout } from './App';
 import { ThemeProvider } from './theme';
 import { RequireAuth, RequireWorkspace } from './auth';
 import { DesignSystemLab } from '../pages/DesignSystemLab';
-import { SubjectsPage } from '../pages/SubjectsPage';
-import { ClassesPage } from '../pages/ClassesPage';
 import { ClassesPage, SubjectsPage } from '../pages/AcademicPages';
 import { ForgotPasswordPage, InvitationAcceptPage, InvitationManagementPage, LoginPage, RegisterPage, ResetPasswordPage, VerifyAccountPage, WorkspaceSelectPage } from '../pages/AuthPages';
 const page=(title:string,purpose:string,phase:string)=><Placeholder title={title} purpose={purpose} phase={phase}/>;
