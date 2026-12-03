@@ -12,3 +12,6 @@ The screens use the authenticated API client, which attaches the active access t
 - Archive actions require confirmation.
 - Class subject selection uses native checkboxes.
 - Tables scroll within the existing responsive table wrapper.
+
+## Navigation
+Subjects and Classes are enabled in the Academic Management sidebar and no longer show the Phase 03 placeholder state.
