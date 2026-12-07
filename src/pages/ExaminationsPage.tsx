@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../app/auth';
+import './AcademicPages.styles.css';
 import { Breadcrumbs, Button, Card, EmptyState, Icon, Input, PageHeader, SearchInput, SectionHeader, Select, Textarea } from '../components/ui';
 import { listClasses, listSubjects, type AcademicClass, type AcademicSubject } from '../services/api/academic';
 import { archiveExamination, cancelExaminationSession, createExamination, createExaminationSession, listExaminations, type Examination, type ExaminationInput, type ExaminationType } from '../services/api/examinations';
