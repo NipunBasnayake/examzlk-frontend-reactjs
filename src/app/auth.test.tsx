@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ request: vi.fn() }));
@@ -13,7 +13,8 @@ import { AuthProvider, RequireAuth, useAuth } from './auth';
 
 function AuthActions() {
   const { login } = useAuth();
-  return <button onClick={() => void login({ email: 'test@example.com', password: 'Password123!' })}>Authenticate</button>;
+  const navigate = useNavigate();
+  return <button onClick={async () => { await login({ email: 'test@example.com', password: 'Password123!' }); navigate('/private'); }}>Authenticate</button>;
 }
 
 function renderProtectedRoute() {
