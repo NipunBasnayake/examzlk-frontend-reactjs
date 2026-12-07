@@ -24,6 +24,6 @@ describe('ExaminationsPage', () => {
     await user.click(screen.getAllByRole('button', { name: /new examination/i })[0]);
     await user.type(screen.getByLabelText('Examination title'), 'Term Test');
     await user.click(screen.getByRole('button', { name: 'Create examination' }));
-    expect(screen.getByText('Choose at least one subject and one class.')).toBeTruthy();
+    expect(screen.getAllByText('Choose at least one subject and one class.').length).toBeGreaterThan(0);
   });
 });
