@@ -26,11 +26,11 @@ const query = (filters:Record<string,unknown>) => {const params=new URLSearchPar
 export const listQuestions = (filters:QuestionFilters={}) => apiRequest<{items:Question[];page:number;limit:number;total:number;totalPages:number}>('/questions'+(query(filters)?'?'+query(filters):''));
 export const getQuestion = (id:string) => apiRequest<Question>('/questions/'+id);
 export const createQuestion = (input:QuestionInput) => apiRequest<Question>('/questions',{method:'POST',...body(input)});
-export const updateQuestion = (id:string,input:Partial<QuestionInput>) => apiRequest<Question>('/questions/'+id,{method:'PATCH',...body(input)});
+export const updateQuestion = (id:string,input:Partial<Omit<QuestionInput,'subjectId'>>) => apiRequest<Question>('/questions/'+id,{method:'PATCH',...body(input)});
 export const duplicateQuestion = (id:string) => apiRequest<Question>('/questions/'+id+'/duplicate',{method:'POST'});
 export const archiveQuestion = (id:string) => apiRequest<Question>('/questions/'+id,{method:'DELETE'});
 export const submitQuestionForReview = (id:string) => apiRequest<Question>('/questions/'+id+'/submit-review',{method:'POST'});
-export const getQuestionAnswer = (id:string) => apiRequest<{answerKey:Record<string,unknown>;explanation:Record<string,unknown>|null;markingScheme:Record<string,unknown>|null}>('/questions/'+id+'/answer');
+export const getQuestionAnswer = (id:string) => apiRequest<QuestionAnswer>('/questions/'+id+'/answer');
 export const listTopics = (subjectId?:string) => apiRequest<Topic[]>('/topics'+(subjectId?'?subjectId='+encodeURIComponent(subjectId):''));
 export const createTopic = (input:{subjectId:string;parentId?:string;name:string;description?:string}) => apiRequest<Topic>('/topics',{method:'POST',...body(input)});
 export const updateTopic = (id:string,input:{parentId?:string|null;name?:string;description?:string}) => apiRequest<Topic>('/topics/'+id,{method:'PATCH',...body(input)});
