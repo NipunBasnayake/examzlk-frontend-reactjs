@@ -10,10 +10,11 @@ export type QuestionInput = {
   options?:QuestionOptionInput[]; answerKey:Record<string,unknown>;
   markingScheme?:Record<string,unknown>; tags?:string[];
 };
+export type QuestionAnswer = {answerKey:Record<string,unknown>;explanation:Record<string,unknown>|null;markingScheme:Record<string,unknown>|null;updatedAt:string};
 export type Question = {
   id:string; code:string; subjectId:string; topicId:string|null; type:QuestionType;
   difficulty:QuestionDifficulty; status:QuestionStatus; stem:Record<string,unknown>;
-  version:number; createdAt:string; updatedAt:string;
+  version:number; createdAt:string; updatedAt:string; explanation:Record<string,unknown>|null;
   subject:{id:string;code:string;name:string}; topic:{id:string;name:string;slug:string}|null;
   options:QuestionOptionInput[]; tags:{tag:{id:string;name:string}}[];
   assets:{id:string;fileName:string;mimeType:string;sizeBytes:number;storageKey:string}[];
