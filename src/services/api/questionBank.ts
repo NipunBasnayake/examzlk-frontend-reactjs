@@ -1,0 +1,40 @@
+import { apiRequest } from './client';
+
+export type QuestionType = 'MCQ_SINGLE'|'MCQ_MULTIPLE'|'TRUE_FALSE'|'SHORT_ANSWER'|'STRUCTURED'|'ESSAY';
+export type QuestionDifficulty = 'EASY'|'MEDIUM'|'HARD';
+export type QuestionStatus = 'DRAFT'|'PENDING_REVIEW'|'APPROVED'|'REJECTED'|'ARCHIVED';
+export type QuestionOptionInput = { optionKey:string; content:Record<string,unknown>; displayOrder:number };
+export type QuestionInput = {
+  subjectId:string; topicId?:string; code:string; type:QuestionType; difficulty:QuestionDifficulty;
+  stem:Record<string,unknown>; explanation?:Record<string,unknown>;
+  options?:QuestionOptionInput[]; answerKey:Record<string,unknown>;
+  markingScheme?:Record<string,unknown>; tags?:string[];
+};
+export type Question = {
+  id:string; code:string; subjectId:string; topicId:string|null; type:QuestionType;
+  difficulty:QuestionDifficulty; status:QuestionStatus; stem:Record<string,unknown>;
+  version:number; createdAt:string; updatedAt:string;
+  subject:{id:string;code:string;name:string}; topic:{id:string;name:string;slug:string}|null;
+  options:QuestionOptionInput[]; tags:{tag:{id:string;name:string}}[];
+  assets:{id:string;fileName:string;mimeType:string;sizeBytes:number;storageKey:string}[];
+};
+export type Topic = {id:string;subjectId:string;parentId:string|null;name:string;slug:string;description:string|null;subject:{id:string;code:string;name:string};parent:{id:string;name:string}|null;_count:{children:number;questions:number}};
+export type QuestionFilters = {q?:string;subjectId?:string;topicId?:string;type?:QuestionType;difficulty?:QuestionDifficulty;status?:QuestionStatus;page?:number;limit?:number};
+const body = (value:unknown) => ({headers:{'Content-Type':'application/json'},body:JSON.stringify(value)});
+const query = (filters:Record<string,unknown>) => {const params=new URLSearchParams();Object.entries(filters).forEach(([key,value])=>{if(value!==undefined&&value!==null&&value!=='')params.set(key,String(value));});return params.toString();};
+export const listQuestions = (filters:QuestionFilters={}) => apiRequest<{items:Question[];page:number;limit:number;total:number;totalPages:number}>('/questions'+(query(filters)?'?'+query(filters):''));
+export const getQuestion = (id:string) => apiRequest<Question>('/questions/'+id);
+export const createQuestion = (input:QuestionInput) => apiRequest<Question>('/questions',{method:'POST',...body(input)});
+export const updateQuestion = (id:string,input:Partial<QuestionInput>) => apiRequest<Question>('/questions/'+id,{method:'PATCH',...body(input)});
+export const duplicateQuestion = (id:string) => apiRequest<Question>('/questions/'+id+'/duplicate',{method:'POST'});
+export const archiveQuestion = (id:string) => apiRequest<Question>('/questions/'+id,{method:'DELETE'});
+export const submitQuestionForReview = (id:string) => apiRequest<Question>('/questions/'+id+'/submit-review',{method:'POST'});
+export const getQuestionAnswer = (id:string) => apiRequest<{answerKey:Record<string,unknown>;explanation:Record<string,unknown>|null;markingScheme:Record<string,unknown>|null}>('/questions/'+id+'/answer');
+export const listTopics = (subjectId?:string) => apiRequest<Topic[]>('/topics'+(subjectId?'?subjectId='+encodeURIComponent(subjectId):''));
+export const createTopic = (input:{subjectId:string;parentId?:string;name:string;description?:string}) => apiRequest<Topic>('/topics',{method:'POST',...body(input)});
+export const updateTopic = (id:string,input:{parentId?:string|null;name?:string;description?:string}) => apiRequest<Topic>('/topics/'+id,{method:'PATCH',...body(input)});
+export const archiveTopic = (id:string) => apiRequest<Topic>('/topics/'+id,{method:'DELETE'});
+export const listReviewQueue = (filters:QuestionFilters={}) => listQuestions({...filters,status:'PENDING_REVIEW'});
+export const reviewQuestion = (id:string,decision:'APPROVED'|'REJECTED',comments?:string) => apiRequest('/questions/'+id+'/review',{method:'POST',...body({decision,comments})});
+export const importQuestions = (questions:QuestionInput[]) => apiRequest<{total:number;imported:number;failed:number;results:{row:number;id?:string;code:string;error?:string}[]}>('/questions/import',{method:'POST',...body({questions})});
+export const exportQuestions = (filters:QuestionFilters={}) => apiRequest<Question[]>('/questions/export'+(query(filters)?'?'+query(filters):''));
