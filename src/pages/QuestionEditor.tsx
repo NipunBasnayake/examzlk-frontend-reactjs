@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Field, Select } from '../components/ui';
-import { Button, Input, Textarea, Dialog as ShadcnDialog } from '../components/ui';
+import { Button } from '../components/ui/button';
+import { Input, Textarea } from '../components/ui/input';
+import { Dialog as ShadcnDialog } from '../components/ui/dialog';
 import type { AcademicSubject } from '../services/api/academic';
 import type { Question, QuestionDifficulty, QuestionInput, QuestionType, Topic } from '../services/api/questionBank';
 
