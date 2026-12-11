@@ -1,23 +1,34 @@
 import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronDown, ChevronUp, ClipboardList, Download, Edit3, FilePlus2, Grid2X2, Info, Layers3, Loader2, Menu, MoreHorizontal, Moon, PanelLeft, Plus, Search, Settings, Sparkles, Sun, Upload, UserPlus, Users, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Calendar, Check, CheckCircle2, ChevronDown, ChevronUp, ClipboardList, Download, Edit3, FilePlus2, Grid2X2, Info, Layers3, Menu, MoreHorizontal, Moon, PanelLeft, Plus, Search, Settings, Sparkles, Sun, Upload, UserPlus, Users, X } from 'lucide-react';
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { toast } from 'sonner';
+import { Button as ShadcnButton } from './ui/button';
+import { Card as ShadcnCard } from './ui/card';
+import { Badge as ShadcnBadge } from './ui/badge';
+import { Input as ShadcnInput, Textarea as ShadcnTextarea } from './ui/input';
 
 const icons = { search: Search, menu: Menu, x: X, grid: Grid2X2, users: Users, book: BookOpen, layers: Layers3, file: ClipboardList, calendar: Calendar, 'check-circle': CheckCircle2, chart: Grid2X2, map: Grid2X2, panel: PanelLeft, 'user-plus': UserPlus, settings: Settings, more: MoreHorizontal, arrow: ArrowRight, 'arrow-left': ArrowLeft, up: ChevronUp, down: ChevronDown, chevrons: ChevronUp, bell: Bell, moon: Moon, sun: Sun, sparkles: Sparkles, download: Download, plus: Plus, info: Info, clipboard: ClipboardList, edit: Edit3, 'file-plus': FilePlus2, upload: Upload } as const;
 export function Icon({ name }: { name: string }) { const IconComponent = icons[name as keyof typeof icons] ?? Grid2X2; return <IconComponent className="icon" aria-hidden="true" />; }
 export function IconButton({ label, badge, className='', children, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label:string; badge?:string }) { return <button className={`icon-button ${className}`} aria-label={label} {...props}>{children}{badge && <b>{badge}</b>}</button>; }
-export function Button({ variant='primary', size='default', loading=false, children, disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary'|'secondary'|'outline'|'ghost'|'destructive'|'link'; size?:'compact'|'default'|'touch'; loading?:boolean }) { return <button className={`button ${variant} ${size}`} disabled={disabled || loading} {...props}>{loading && <Loader2 className="icon spin" />}{children}</button>; }
-export function Card({ children, className='' }: { children:ReactNode; className?:string }) { return <section className={`card ${className}`}>{children}</section>; }
-export function Badge({ tone='gray', children }: { tone?:string; children:ReactNode }) { return <span className={`badge ${tone}`}>{children}</span>; }
+export function Button({ variant='primary', size='default', loading=false, children, disabled, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary'|'secondary'|'outline'|'ghost'|'destructive'|'link'; size?:'compact'|'default'|'touch'; loading?:boolean }) {
+  const variantMap = { primary:'default', secondary:'secondary', outline:'outline', ghost:'ghost', destructive:'destructive', link:'link' } as const;
+  const sizeMap = { compact:'sm', default:'default', touch:'lg' } as const;
+  return <ShadcnButton className={`button ${variant} ${size}`} variant={variantMap[variant]} size={sizeMap[size]} loading={loading} disabled={disabled} {...props}>{children}</ShadcnButton>;
+}
+export function Card({ children, className='' }: { children:ReactNode; className?:string }) { return <ShadcnCard className={`card ${className}`}>{children}</ShadcnCard>; }
+export function Badge({ tone='gray', children }: { tone?:string; children:ReactNode }) {
+  const variant = tone === 'green' ? 'success' : tone === 'amber' || tone === 'orange' ? 'warning' : tone === 'red' ? 'destructive' : tone === 'gray' ? 'secondary' : tone === 'blue' ? 'default' : 'outline';
+  return <ShadcnBadge variant={variant} className={`badge ${tone}`}>{children}</ShadcnBadge>;
+}
 export function StatCard({ label,value,change,supporting,trend,icon,tone }: {label:string;value:string;change?:string;supporting?:string;trend?:string;icon:string;tone:string}) { return <Card className="stat-card"><div className={`stat-icon ${tone}`}><Icon name={icon} /></div><span className="stat-label">{label}</span><strong className="stat-value">{value}</strong><span className={`stat-change ${trend ?? ''}`}>{trend ? (trend === 'up' ? '↗' : '↘') : '•'} {supporting ?? change}</span></Card>; }
 export function SectionHeader({ title, description, action }: { title:string;description?:string;action?:ReactNode }) { return <div className="section-header"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{action}</div>; }
 export function PageHeader({ eyebrow,title,description,actions }: {eyebrow:string;title:string;description:string;actions?:ReactNode}) { return <div className="page-header"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><div className="page-actions">{actions}</div></div>; }
 export function Breadcrumbs({ items }: { items:{label:string}[] }) { return <div className="breadcrumbs">{items.map((item,i) => <span key={item.label}>{i > 0 && <b>/</b>}{item.label}</span>)}</div>; }
 export function EmptyState({ title,description,action }: {title:string;description:string;action?:ReactNode}) { return <Card className="empty-state"><div className="empty-icon"><Icon name="sparkles" /></div><h2>{title}</h2><p>{description}</p>{action}</Card>; }
 export function Field({ label, error, description, children }: { label:string; error?:string; description?:string; children:ReactNode }) { return <label className="field"><span>{label}</span>{children}{description && <small>{description}</small>}{error && <em role="alert">{error}</em>}</label>; }
-export function Input(props: InputHTMLAttributes<HTMLInputElement> & { error?:boolean }) { const { error, ...rest } = props; return <input className={`input ${error ? 'has-error' : ''}`} {...rest} />; }
+export function Input(props: InputHTMLAttributes<HTMLInputElement> & { error?:boolean }) { const { error, className='', ...rest } = props; return <ShadcnInput className={`input ${error ? 'has-error' : ''} ${className}`} {...rest} />; }
 export function SearchInput(props: InputHTMLAttributes<HTMLInputElement>) { return <div className="search-input"><Search className="icon" /><Input {...props} type="search" /></div>; }
-export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { return <textarea className="input textarea" {...props} />; }
+export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) { const {className='',...rest}=props; return <ShadcnTextarea className={`input textarea ${className}`} {...rest} />; }
 export function Select({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) { return <select className="input select" {...props}>{children}</select>; }
 export function Checkbox({ label, ...props }: InputHTMLAttributes<HTMLInputElement> & { label:string }) { return <label className="check"><input type="checkbox" {...props} /><span><Check /></span>{label}</label>; }
 export function Switch({ label, checked, onChange }: { label:string; checked:boolean; onChange:(value:boolean)=>void }) { return <label className="switch"><input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} /><i /><span>{label}</span></label>; }
