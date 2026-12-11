@@ -1,4 +1,69 @@
+@import "tailwindcss";
+
 
 :root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;color:#172554;background:#f1f5f9;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-width:320px}button,input{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.icon{width:18px;height:18px;display:block;flex:none}
 .auth-page{min-height:100vh;display:grid;place-items:center;background:var(--bg,#f1f5f9);padding:24px}.auth-card{width:min(430px,100%);padding:28px}.auth-brand{display:flex;align-items:center;gap:9px;color:var(--navy,#172554);font-size:18px;margin-bottom:24px}.auth-brand span:last-child{color:var(--brand-blue,#1d4ed8)}.auth-card h1{font-size:24px;color:var(--navy,#172554);margin:0 0 22px}.auth-form{display:flex;flex-direction:column;gap:15px}.auth-form .button{width:100%;margin-top:4px}.auth-form>a,.auth-form small{font-size:12px;color:var(--muted,#64748b)}.auth-form>a{color:var(--brand-blue,#1d4ed8)}.form-error{font-size:12px;color:var(--danger,#b91c1c);margin:0}.auth-loading{min-height:100vh;display:grid;place-items:center;color:var(--muted,#64748b)}
 .workspace-list{display:grid;gap:10px}.workspace-option{display:flex;flex-direction:column;align-items:flex-start;gap:4px;background:var(--surface,#fff);border:1px solid var(--border,#e2e8f0);border-radius:8px;padding:13px;text-align:left;color:var(--navy,#172554)}.workspace-option:hover,.workspace-option:focus-visible{border-color:var(--brand-blue,#1d4ed8);outline:3px solid #93c5fd;outline-offset:2px}.workspace-option small{color:var(--muted,#64748b)}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted-surface);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius);
+}
+:root {
+  --radius: .625rem;
+  --background: #f8fafc;
+  --foreground: #172554;
+  --card: #ffffff;
+  --card-foreground: #172554;
+  --popover: #ffffff;
+  --popover-foreground: #172554;
+  --primary: #3157d5;
+  --primary-foreground: #ffffff;
+  --secondary: #eef2f7;
+  --secondary-foreground: #172554;
+  --muted-surface: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e7efff;
+  --accent-foreground: #1e40af;
+  --destructive: #b91c1c;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #93c5fd;
+}
+html[data-theme=dark] {
+  --background: #0d1728;
+  --foreground: #e6edf8;
+  --card: #14223a;
+  --card-foreground: #e6edf8;
+  --popover: #14223a;
+  --popover-foreground: #e6edf8;
+  --primary: #7da2ff;
+  --primary-foreground: #101b31;
+  --secondary: #1b2b45;
+  --secondary-foreground: #e6edf8;
+  --muted-surface: #1b2b45;
+  --muted-foreground: #9aa9c0;
+  --accent: #233a5c;
+  --accent-foreground: #d8e5ff;
+  --destructive: #ff8b8b;
+  --border: #2b3a51;
+  --input: #3a4b65;
+  --ring: #7da2ff;
+}
