@@ -5,7 +5,7 @@ import { Badge, Card, EmptyState, PageHeader, SectionHeader } from '../component
 import { Button } from '../components/ui/button';
 import { listClasses, type AcademicClass } from '../services/api/academic';
 import {
-  archiveStudent, createStudent, enrollStudent, listStudents,
+  archiveStudent, createStudent, enrollStudent, getClassRoster, listStudents,
   type Student, type StudentFilters,
 } from '../services/api/students';
 import './StudentsPage.styles.css';
@@ -25,6 +25,8 @@ export function StudentsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [roster, setRoster] = useState<Awaited<ReturnType<typeof getClassRoster>> | null>(null);
+  const [rosterLoading, setRosterLoading] = useState(false);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -44,6 +46,14 @@ export function StudentsPage() {
   }, [query, classId, page]);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  const openRoster = async () => {
+    if (!classId) return;
+    setRosterLoading(true);
+    try { setRoster(await getClassRoster(classId)); }
+    catch { toast.error('Class roster could not be loaded.'); }
+    finally { setRosterLoading(false); }
+  };
 
   if (!canRead) {
     return <><PageHeader eyebrow="ACADEMIC MANAGEMENT" title="Students" description="Student records and class enrolments." /><Card className="students-card"><EmptyState title="Access required" description="Your workspace role does not include permission to view student records." /></Card></>;
@@ -65,7 +75,7 @@ export function StudentsPage() {
             <option value="">All classes</option>
             {classes.map(item => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
           </select>
-          <Button variant="secondary" onClick={() => void refresh()}>Refresh</Button>
+          {classId && <Button variant="outline" loading={rosterLoading} onClick={() => void openRoster()}>View roster</Button>}<Button variant="secondary" onClick={() => void refresh()}>Refresh</Button>
         </div>
         {error && <p className="students-error" role="alert">{error}</p>}
         {loading ? <div className="students-loading">Loading students…</div> : students.length === 0 ? (
@@ -88,6 +98,7 @@ export function StudentsPage() {
         )}
         <div className="students-pagination"><span>{total} students · Page {page} of {totalPages}</span><div><Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Previous</Button><Button size="sm" variant="secondary" disabled={page >= totalPages} onClick={() => setPage(value => value + 1)}>Next</Button></div></div>
       </Card>
+      {roster && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setRoster(null); }}><section className="students-dialog students-roster" role="dialog" aria-modal="true"><h2>{roster.academicClass.name} roster</h2><p>{roster.total} active student enrolments</p><div className="students-roster-list">{roster.items.map(item => <div key={item.id}><strong>{item.studentProfile.membership.user.profile?.displayName || item.studentProfile.studentNumber}</strong><span>{item.studentProfile.studentNumber} · {item.academicYear}</span></div>)}</div><div className="students-dialog-actions"><Button onClick={() => setRoster(null)}>Close</Button></div></section></div>}
       <StudentDialogs classes={classes} canManage={canManage} canEnroll={canEnroll} onSaved={refresh} />
     </div>
   );
