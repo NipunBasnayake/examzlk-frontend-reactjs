@@ -45,7 +45,7 @@ export function StudentsPage() {
     }
   }, [query, classId, page]);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => { if (canRead) void refresh(); }, [refresh, canRead]);
 
   const openRoster = async () => {
     if (!classId) return;
