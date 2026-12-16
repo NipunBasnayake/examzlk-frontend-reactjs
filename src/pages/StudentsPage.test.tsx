@@ -1,0 +1,69 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { StudentsPage } from './StudentsPage';
+
+const api = vi.hoisted(() => ({
+  listStudents: vi.fn(),
+  listClasses: vi.fn(),
+  archiveStudent: vi.fn(),
+  createStudent: vi.fn(),
+  enrollStudent: vi.fn(),
+  getClassRoster: vi.fn(),
+}));
+const auth = vi.hoisted(() => ({ permissions: ['student.read', 'student.manage', 'enrollment.manage'] as string[] }));
+
+vi.mock('../app/auth', () => ({
+  useAuth: () => ({ workspaceContext: { permissions: auth.permissions } }),
+}));
+vi.mock('../services/api/academic', () => ({ listClasses: api.listClasses }));
+vi.mock('../services/api/students', () => ({
+  listStudents: api.listStudents,
+  archiveStudent: api.archiveStudent,
+  createStudent: api.createStudent,
+  enrollStudent: api.enrollStudent,
+  getClassRoster: api.getClassRoster,
+}));
+
+const student = {
+  id: 'student-1',
+  membershipId: 'membership-1',
+  studentNumber: 'EXZ-2026-001',
+  dateOfBirth: null,
+  gender: null,
+  guardianName: null,
+  guardianPhone: null,
+  address: null,
+  notes: null,
+  status: 'ACTIVE',
+  membership: {
+    id: 'membership-1',
+    status: 'ACTIVE',
+    joinedAt: null,
+    user: { id: 'user-1', email: 'student@example.com', phone: null, profile: { displayName: 'A Student' } },
+  },
+  enrollments: [],
+};
+
+describe('StudentsPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.permissions = ['student.read', 'student.manage', 'enrollment.manage'];
+    api.listStudents.mockResolvedValue({ items: [student], page: 1, limit: 20, total: 1, totalPages: 1 });
+    api.listClasses.mockResolvedValue([]);
+  });
+
+  it('renders tenant student records and directory metadata', async () => {
+    render(<StudentsPage />);
+    expect(await screen.findByText('A Student')).toBeInTheDocument();
+    expect(screen.getByText('EXZ-2026-001')).toBeInTheDocument();
+    expect(screen.getByText('student@example.com')).toBeInTheDocument();
+    await waitFor(() => expect(api.listStudents).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 20 })));
+  });
+
+  it('shows an access message when the workspace role cannot read students', async () => {
+    auth.permissions = [];
+    render(<StudentsPage />);
+    expect(screen.getByText('Access required')).toBeInTheDocument();
+    expect(api.listStudents).not.toHaveBeenCalled();
+  });
+});
