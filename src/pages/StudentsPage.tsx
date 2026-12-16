@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../app/auth';
 import { Badge, Card, EmptyState, PageHeader, SectionHeader } from '../components/ui';
@@ -99,6 +99,9 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
   const [saving, setSaving] = useState(false);
   const [membershipId, setMembershipId] = useState('');
   const [studentNumber, setStudentNumber] = useState('');
+  const [dateOfBirth, setDateOfBirth] = useState('');
+  const [guardianName, setGuardianName] = useState('');
+  const [guardianPhone, setGuardianPhone] = useState('');
   const [classId, setClassId] = useState('');
   const [academicYear, setAcademicYear] = useState(String(new Date().getFullYear()));
 
@@ -113,19 +116,19 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
     };
   }, []);
 
-  const submitStudent = async (event: React.FormEvent) => {
+  const submitStudent = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     try {
-      await createStudent({ membershipId: membershipId.trim(), studentNumber: studentNumber.trim() });
+      await createStudent({ membershipId: membershipId.trim(), studentNumber: studentNumber.trim(), dateOfBirth: dateOfBirth || undefined, guardianName: guardianName.trim() || undefined, guardianPhone: guardianPhone.trim() || undefined });
       toast.success('Student profile created');
-      setCreateOpen(false); setMembershipId(''); setStudentNumber('');
+      setCreateOpen(false); setMembershipId(''); setStudentNumber(''); setDateOfBirth(''); setGuardianName(''); setGuardianPhone('');
       await onSaved();
     } catch { toast.error('Could not create student. Verify the accepted student membership ID and student number.'); }
     finally { setSaving(false); }
   };
 
-  const submitEnrollment = async (event: React.FormEvent) => {
+  const submitEnrollment = async (event: FormEvent) => {
     event.preventDefault();
     if (!enrolling || !classId) return;
     setSaving(true);
@@ -139,7 +142,7 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
   };
 
   return <>
-    {canManage && createOpen && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCreateOpen(false); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitStudent}><h2>Add student profile</h2><p>Register an existing active workspace membership assigned the STUDENT role.</p><label>Accepted student membership ID<input value={membershipId} onChange={event => setMembershipId(event.target.value)} required placeholder="Membership UUID" /></label><label>Student number<input value={studentNumber} onChange={event => setStudentNumber(event.target.value)} required minLength={2} maxLength={40} placeholder="e.g. EXZ-2026-001" /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" loading={saving}>Create profile</Button></div></form></div>}
+    {canManage && createOpen && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCreateOpen(false); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitStudent}><h2>Add student profile</h2><p>Register an existing active workspace membership assigned the STUDENT role.</p><label>Accepted student membership ID<input value={membershipId} onChange={event => setMembershipId(event.target.value)} required placeholder="Membership UUID" /></label><label>Student number<input value={studentNumber} onChange={event => setStudentNumber(event.target.value)} required minLength={2} maxLength={40} placeholder="e.g. EXZ-2026-001" /></label><label>Date of birth<input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} /></label><label>Guardian name<input value={guardianName} onChange={event => setGuardianName(event.target.value)} maxLength={120} /></label><label>Guardian phone<input value={guardianPhone} onChange={event => setGuardianPhone(event.target.value)} maxLength={32} /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" loading={saving}>Create profile</Button></div></form></div>}
     {canEnroll && enrolling && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEnrolling(null); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitEnrollment}><h2>Enrol {enrolling.membership.user.profile?.displayName || enrolling.studentNumber}</h2><label>Class<select value={classId} onChange={event => { setClassId(event.target.value); const selected = classes.find(item => item.id === event.target.value); if (selected?.academicYear) setAcademicYear(String(selected.academicYear)); }} required><option value="">Select class</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}</select></label><label>Academic year<input type="number" min="2000" max="2100" value={academicYear} onChange={event => setAcademicYear(event.target.value)} required /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={() => setEnrolling(null)}>Cancel</Button><Button type="submit" loading={saving}>Enrol student</Button></div></form></div>}
   </>;
 }
