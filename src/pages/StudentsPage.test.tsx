@@ -83,4 +83,26 @@ describe('StudentsPage', () => {
     expect(accountPicker).toHaveTextContent('alex@example.com');
   });
 
+  it('submits the selected membership ID when creating a student profile', async () => {
+    api.listEligibleStudentMemberships.mockResolvedValue([{
+      id: 'eligible-membership-1',
+      user: { id: 'user-2', email: 'alex@example.com', phone: null, profile: { displayName: 'Alex Student' } },
+    }]);
+    api.createStudent.mockResolvedValue(student);
+    render(<StudentsPage />);
+    await screen.findByText('A Student');
+    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+
+    const accountPicker = await screen.findByRole('combobox', { name: 'Eligible student account' });
+    await waitFor(() => expect(accountPicker).toHaveTextContent('Alex Student'));
+    fireEvent.change(accountPicker, { target: { value: 'eligible-membership-1' } });
+    fireEvent.change(screen.getByPlaceholderText('e.g. EXZ-2026-001'), { target: { value: 'EXZ-2026-002' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create profile' }));
+
+    await waitFor(() => expect(api.createStudent).toHaveBeenCalledWith(expect.objectContaining({
+      membershipId: 'eligible-membership-1',
+      studentNumber: 'EXZ-2026-002',
+    })));
+  });
+
 });
