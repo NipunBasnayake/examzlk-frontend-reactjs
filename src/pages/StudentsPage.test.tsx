@@ -105,4 +105,22 @@ describe('StudentsPage', () => {
     })));
   });
 
+  it('shows an actionable error when eligible student accounts cannot be retrieved', async () => {
+    api.listEligibleStudentMemberships.mockRejectedValue(new Error('Network unavailable'));
+    render(<StudentsPage />);
+    await screen.findByText('A Student');
+    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+
+    expect(await screen.findByText('Eligible student accounts could not be loaded.')).toBeInTheDocument();
+  });
+
+  it('explains when no accepted student memberships are eligible', async () => {
+    api.listEligibleStudentMemberships.mockResolvedValue([]);
+    render(<StudentsPage />);
+    await screen.findByText('A Student');
+    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+
+    expect(await screen.findByText('No eligible accepted student accounts found.')).toBeInTheDocument();
+  });
+
 });
