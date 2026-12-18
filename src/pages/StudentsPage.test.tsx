@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StudentsPage } from './StudentsPage';
 
 const api = vi.hoisted(() => ({
@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   createStudent: vi.fn(),
   enrollStudent: vi.fn(),
   getClassRoster: vi.fn(),
+  listEligibleStudentMemberships: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ permissions: ['student.read', 'student.manage', 'enrollment.manage'] as string[] }));
 
@@ -22,6 +23,7 @@ vi.mock('../services/api/students', () => ({
   createStudent: api.createStudent,
   enrollStudent: api.enrollStudent,
   getClassRoster: api.getClassRoster,
+  listEligibleStudentMemberships: api.listEligibleStudentMemberships,
 }));
 
 const student = {
@@ -66,4 +68,19 @@ describe('StudentsPage', () => {
     expect(screen.getByText('Access required')).toBeInTheDocument();
     expect(api.listStudents).not.toHaveBeenCalled();
   });
+  it('loads eligible accepted accounts instead of asking staff to paste a membership UUID', async () => {
+    api.listEligibleStudentMemberships.mockResolvedValue([{
+      id: 'eligible-membership-1',
+      user: { id: 'user-2', email: 'alex@example.com', phone: null, profile: { displayName: 'Alex Student' } },
+    }]);
+    render(<StudentsPage />);
+    await screen.findByText('A Student');
+    fireEvent.click(screen.getByRole('button', { name: 'Add student' }));
+
+    const accountPicker = await screen.findByRole('combobox', { name: 'Eligible student account' });
+    await waitFor(() => expect(api.listEligibleStudentMemberships).toHaveBeenCalledWith(''));
+    expect(accountPicker).toHaveTextContent('Alex Student');
+    expect(accountPicker).toHaveTextContent('alex@example.com');
+  });
+
 });
