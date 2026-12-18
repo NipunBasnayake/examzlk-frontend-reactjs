@@ -64,3 +64,14 @@ export const updateStudentEnrollment = (id: string, enrollmentId: string, status
   apiRequest<StudentEnrollment>('/students/' + id + '/enrollments/' + enrollmentId, { method: 'PATCH', ...json({ status }) });
 export const getClassRoster = (classId: string) =>
   apiRequest<{ academicClass: { id: string; code: string; name: string; academicYear: number | null }; items: Array<{ id: string; academicYear: number; status: StudentEnrollmentStatus; studentProfile: Student }>; total: number }>('/students/classes/' + classId + '/roster');
+
+export type EligibleStudentMembership = {
+  id: string;
+  user: { id: string; email: string | null; phone: string | null; profile: { displayName: string | null } | null };
+};
+export const listEligibleStudentMemberships = (q = '', limit = 25) => {
+  const search = new URLSearchParams();
+  if (q.trim()) search.set('q', q.trim());
+  search.set('limit', String(Math.min(50, Math.max(1, limit))));
+  return apiRequest<EligibleStudentMembership[]>('/students/eligible-memberships?' + search.toString());
+};
