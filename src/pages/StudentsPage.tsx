@@ -5,8 +5,8 @@ import { Badge, Card, EmptyState, PageHeader, SectionHeader } from '../component
 import { Button } from '../components/ui/button';
 import { listClasses, type AcademicClass } from '../services/api/academic';
 import {
-  archiveStudent, createStudent, enrollStudent, getClassRoster, listStudents,
-  type Student, type StudentFilters,
+  archiveStudent, createStudent, enrollStudent, getClassRoster, listEligibleStudentMemberships, listStudents,
+  type EligibleStudentMembership, type Student, type StudentFilters,
 } from '../services/api/students';
 import './StudentsPage.styles.css';
 
@@ -109,6 +109,10 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
   const [enrolling, setEnrolling] = useState<Student | null>(null);
   const [saving, setSaving] = useState(false);
   const [membershipId, setMembershipId] = useState('');
+  const [eligibleMembers, setEligibleMembers] = useState<EligibleStudentMembership[]>([]);
+  const [membershipSearch, setMembershipSearch] = useState('');
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipError, setMembershipError] = useState('');
   const [studentNumber, setStudentNumber] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [guardianName, setGuardianName] = useState('');
@@ -126,6 +130,18 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
       window.removeEventListener('examz:student-enroll', openEnroll);
     };
   }, []);
+
+  useEffect(() => {
+    if (!createOpen) return;
+    let active = true;
+    setMembershipLoading(true);
+    setMembershipError('');
+    void listEligibleStudentMemberships(membershipSearch)
+      .then(items => { if (active) setEligibleMembers(items); })
+      .catch(() => { if (active) setMembershipError('Eligible student accounts could not be loaded.'); })
+      .finally(() => { if (active) setMembershipLoading(false); });
+    return () => { active = false; };
+  }, [createOpen, membershipSearch]);
 
   const submitStudent = async (event: FormEvent) => {
     event.preventDefault();
