@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../app/auth';
 import { Badge, Card, EmptyState, PageHeader, SectionHeader } from '../components/ui';
@@ -27,25 +27,32 @@ export function StudentsPage() {
   const [error, setError] = useState('');
   const [roster, setRoster] = useState<Awaited<ReturnType<typeof getClassRoster>> | null>(null);
   const [rosterLoading, setRosterLoading] = useState(false);
+  const requestSequence = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError('');
     try {
       const filters: StudentFilters = { q: query.trim(), classId: classId || undefined, page, limit: 20 };
       const [result, availableClasses] = await Promise.all([listStudents(filters), listClasses()]);
+      if (requestId !== requestSequence.current) return;
       setStudents(result.items);
       setTotal(result.total);
       setTotalPages(Math.max(1, result.totalPages));
       setClasses(availableClasses);
     } catch {
-      setError('Student records could not be loaded. Check workspace permissions and API availability.');
+      if (requestId === requestSequence.current) setError('Student records could not be loaded. Check workspace permissions and API availability.');
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, [query, classId, page]);
 
-  useEffect(() => { if (canRead) void refresh(); }, [refresh, canRead]);
+  useEffect(() => {
+    if (!canRead) return;
+    void refresh();
+    return () => { requestSequence.current += 1; };
+  }, [refresh, canRead]);
 
   const openRoster = async () => {
     if (!classId) return;
