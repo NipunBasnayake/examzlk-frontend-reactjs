@@ -123,4 +123,11 @@ describe('StudentsPage', () => {
     expect(await screen.findByText('No eligible accepted student accounts found.')).toBeInTheDocument();
   });
 
+  it('renders a recoverable directory error when student data cannot load', async () => {
+    api.listStudents.mockRejectedValue(new Error('API unavailable'));
+    render(<StudentsPage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Student records could not be loaded.');
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
+  });
+
 });
