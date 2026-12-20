@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '../app/auth';
 import { Badge, Card, EmptyState, PageHeader, SectionHeader } from '../components/ui';
 import { Button } from '../components/ui/button';
 import { listClasses, type AcademicClass } from '../services/api/academic';
 import {
-  archiveStudent, createStudent, enrollStudent, getClassRoster, listStudents,
-  type Student, type StudentFilters,
+  archiveStudent, createStudent, enrollStudent, getClassRoster, listEligibleStudentMemberships, listStudents,
+  type EligibleStudentMembership, type Student, type StudentFilters,
 } from '../services/api/students';
 import './StudentsPage.styles.css';
 
@@ -27,25 +27,32 @@ export function StudentsPage() {
   const [error, setError] = useState('');
   const [roster, setRoster] = useState<Awaited<ReturnType<typeof getClassRoster>> | null>(null);
   const [rosterLoading, setRosterLoading] = useState(false);
+  const requestSequence = useRef(0);
 
   const refresh = useCallback(async () => {
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError('');
     try {
       const filters: StudentFilters = { q: query.trim(), classId: classId || undefined, page, limit: 20 };
       const [result, availableClasses] = await Promise.all([listStudents(filters), listClasses()]);
+      if (requestId !== requestSequence.current) return;
       setStudents(result.items);
       setTotal(result.total);
       setTotalPages(Math.max(1, result.totalPages));
       setClasses(availableClasses);
     } catch {
-      setError('Student records could not be loaded. Check workspace permissions and API availability.');
+      if (requestId === requestSequence.current) setError('Student records could not be loaded. Check workspace permissions and API availability.');
     } finally {
-      setLoading(false);
+      if (requestId === requestSequence.current) setLoading(false);
     }
   }, [query, classId, page]);
 
-  useEffect(() => { if (canRead) void refresh(); }, [refresh, canRead]);
+  useEffect(() => {
+    if (!canRead) return;
+    void refresh();
+    return () => { requestSequence.current += 1; };
+  }, [refresh, canRead]);
 
   const openRoster = async () => {
     if (!classId) return;
@@ -109,6 +116,10 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
   const [enrolling, setEnrolling] = useState<Student | null>(null);
   const [saving, setSaving] = useState(false);
   const [membershipId, setMembershipId] = useState('');
+  const [eligibleMembers, setEligibleMembers] = useState<EligibleStudentMembership[]>([]);
+  const [membershipSearch, setMembershipSearch] = useState('');
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipError, setMembershipError] = useState('');
   const [studentNumber, setStudentNumber] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [guardianName, setGuardianName] = useState('');
@@ -127,13 +138,33 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
     };
   }, []);
 
+  useEffect(() => {
+    if (!createOpen) return;
+    let active = true;
+    setMembershipLoading(true);
+    setMembershipError('');
+    void listEligibleStudentMemberships(membershipSearch)
+      .then(items => { if (active) setEligibleMembers(items); })
+      .catch(() => { if (active) setMembershipError('Eligible student accounts could not be loaded.'); })
+      .finally(() => { if (active) setMembershipLoading(false); });
+    return () => { active = false; };
+  }, [createOpen, membershipSearch]);
+
+  const closeCreate = () => {
+    setCreateOpen(false);
+    setMembershipId('');
+    setMembershipSearch('');
+    setEligibleMembers([]);
+    setMembershipError('');
+  };
+
   const submitStudent = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
     try {
       await createStudent({ membershipId: membershipId.trim(), studentNumber: studentNumber.trim(), dateOfBirth: dateOfBirth || undefined, guardianName: guardianName.trim() || undefined, guardianPhone: guardianPhone.trim() || undefined });
       toast.success('Student profile created');
-      setCreateOpen(false); setMembershipId(''); setStudentNumber(''); setDateOfBirth(''); setGuardianName(''); setGuardianPhone('');
+      closeCreate(); setStudentNumber(''); setDateOfBirth(''); setGuardianName(''); setGuardianPhone('');
       await onSaved();
     } catch { toast.error('Could not create student. Verify the accepted student membership ID and student number.'); }
     finally { setSaving(false); }
@@ -153,7 +184,7 @@ function StudentDialogs({ classes, canManage, canEnroll, onSaved }: { classes: A
   };
 
   return <>
-    {canManage && createOpen && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setCreateOpen(false); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitStudent}><h2>Add student profile</h2><p>Register an existing active workspace membership assigned the STUDENT role.</p><label>Accepted student membership ID<input value={membershipId} onChange={event => setMembershipId(event.target.value)} required placeholder="Membership UUID" /></label><label>Student number<input value={studentNumber} onChange={event => setStudentNumber(event.target.value)} required minLength={2} maxLength={40} placeholder="e.g. EXZ-2026-001" /></label><label>Date of birth<input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} /></label><label>Guardian name<input value={guardianName} onChange={event => setGuardianName(event.target.value)} maxLength={120} /></label><label>Guardian phone<input value={guardianPhone} onChange={event => setGuardianPhone(event.target.value)} maxLength={32} /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button><Button type="submit" loading={saving}>Create profile</Button></div></form></div>}
+    {canManage && createOpen && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) closeCreate(); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitStudent}><h2>Add student profile</h2><p>Register an existing active workspace membership assigned the STUDENT role.</p><label>Search student accounts<input aria-label="Search eligible student accounts" value={membershipSearch} onChange={event => setMembershipSearch(event.target.value)} placeholder="Search by name or email" /></label><label>Student account<select aria-label="Eligible student account" value={membershipId} onChange={event => setMembershipId(event.target.value)} required><option value="">Select an accepted student account</option>{eligibleMembers.map(member => <option key={member.id} value={member.id}>{member.user.profile?.displayName || member.user.email || member.user.id}{member.user.email ? ` · ${member.user.email}` : ""}</option>)}</select></label>{membershipLoading && <p className="students-field-hint" role="status">Loading eligible accounts…</p>}{membershipError && <p className="students-error" role="alert">{membershipError}</p>}{!membershipLoading && !membershipError && eligibleMembers.length === 0 && <p className="students-field-hint">No eligible accepted student accounts found.</p>}<label>Student number<input value={studentNumber} onChange={event => setStudentNumber(event.target.value)} required minLength={2} maxLength={40} placeholder="e.g. EXZ-2026-001" /></label><label>Date of birth<input type="date" value={dateOfBirth} onChange={event => setDateOfBirth(event.target.value)} /></label><label>Guardian name<input value={guardianName} onChange={event => setGuardianName(event.target.value)} maxLength={120} /></label><label>Guardian phone<input value={guardianPhone} onChange={event => setGuardianPhone(event.target.value)} maxLength={32} /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={closeCreate}>Cancel</Button><Button type="submit" loading={saving}>Create profile</Button></div></form></div>}
     {canEnroll && enrolling && <div className="students-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEnrolling(null); }}><form className="students-dialog" role="dialog" aria-modal="true" onSubmit={submitEnrollment}><h2>Enrol {enrolling.membership.user.profile?.displayName || enrolling.studentNumber}</h2><label>Class<select value={classId} onChange={event => { setClassId(event.target.value); const selected = classes.find(item => item.id === event.target.value); if (selected?.academicYear) setAcademicYear(String(selected.academicYear)); }} required><option value="">Select class</option>{classes.map(item => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}</select></label><label>Academic year<input type="number" min="2000" max="2100" value={academicYear} onChange={event => setAcademicYear(event.target.value)} required /></label><div className="students-dialog-actions"><Button type="button" variant="secondary" onClick={() => setEnrolling(null)}>Cancel</Button><Button type="submit" loading={saving}>Enrol student</Button></div></form></div>}
   </>;
 }
