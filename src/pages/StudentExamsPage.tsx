@@ -39,7 +39,6 @@ export function StudentExamsPage() {
   const pendingAnswers = useRef<Record<string, Record<string, unknown>>>({});
   const [serverOffset, setServerOffset] = useState(0);
   const [remaining, setRemaining] = useState(0);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
     try { const data = await getStudentExamDashboard(); setItems(data.items); setActiveAttempts(data.activeAttempts); }

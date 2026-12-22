@@ -11,6 +11,6 @@ export const listExaminations = (q='') => apiRequest<Examination[]>(`/examinatio
 export const createExamination = (input:ExaminationInput) => apiRequest<Examination>('/examinations',{method:'POST',...json(input)});
 export const updateExamination = (id:string,input:Partial<Pick<ExaminationInput,'title'|'type'|'academicYear'|'term'|'description'>>) => apiRequest<Examination>(`/examinations/${id}`,{method:'PATCH',...json(input)});
 export const configureExamination = (id:string,input:Pick<ExaminationInput,'subjects'|'classIds'>) => apiRequest<Examination>(`/examinations/${id}/configure`,{method:'PUT',...json(input)});
-export const createExaminationSession = (id:string,input:{examinationSubjectId:string;startsAt:string;endsAt:string;venue?:string;instructions?:string}) => apiRequest<ExaminationSession>(`/examinations/${id}/sessions`,{method:'POST',...json(input)});
+export const createExaminationSession = (id:string,input:{examinationSubjectId:string;paperId?:string;startsAt:string;endsAt:string;venue?:string;instructions?:string}) => apiRequest<ExaminationSession>(`/examinations/${id}/sessions`,{method:'POST',...json(input)});
 export const cancelExaminationSession = (id:string,sessionId:string) => apiRequest<ExaminationSession>(`/examinations/${id}/sessions/${sessionId}`,{method:'DELETE'});
 export const archiveExamination = (id:string) => apiRequest<Examination>(`/examinations/${id}`,{method:'DELETE'});

@@ -23,3 +23,9 @@ export const validatePaper=(id:string)=>apiRequest<{valid:boolean;issues:string[
 export const publishPaper=(id:string)=>apiRequest<Paper>('/papers/'+id+'/publish',{method:'POST'});
 export const duplicatePaper=(id:string)=>apiRequest<Paper>('/papers/'+id+'/duplicate',{method:'POST'});
 export const archivePaper=(id:string)=>apiRequest<Paper>('/papers/'+id,{method:'DELETE'});
+
+
+export const listReadyPapers = async (subjectId: string, academicYear: number) => {
+  const result = await apiRequest<{ items: Paper[] }>(`/papers?status=READY&subjectId=${encodeURIComponent(subjectId)}&limit=100`);
+  return result.items.filter(paper => paper.academicYear === academicYear && paper.status === 'READY');
+};
