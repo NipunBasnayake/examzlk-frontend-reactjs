@@ -37,8 +37,14 @@ export function StudentExamsPage() {
   const [submitting, setSubmitting] = useState(false);
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const pendingAnswers = useRef<Record<string, Record<string, unknown>>>({});
+  const inFlightSaves = useRef<Record<string, Promise<void>>>({});
   const [serverOffset, setServerOffset] = useState(0);
   const [remaining, setRemaining] = useState(0);
+  useEffect(() => () => {
+    Object.values(saveTimers.current).forEach(timer => window.clearTimeout(timer));
+    saveTimers.current = {};
+    pendingAnswers.current = {};
+  }, []);
   const refresh = useCallback(async () => {
     setLoading(true); setError('');
     try { const data = await getStudentExamDashboard(); setItems(data.items); setActiveAttempts(data.activeAttempts); }
@@ -85,10 +91,20 @@ export function StudentExamsPage() {
     pendingAnswers.current[questionId] = answer;
     if (saveTimers.current[questionId]) window.clearTimeout(saveTimers.current[questionId]);
     saveTimers.current[questionId] = window.setTimeout(() => {
-      void saveStudentExamAnswer(attempt!.id, questionId, answer).then(() => {
-        if (pendingAnswers.current[questionId] === answer) delete pendingAnswers.current[questionId];
-        setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
-      }).catch(() => setSaveStates(current => ({ ...current, [questionId]: 'error' })));
+      const save = saveStudentExamAnswer(attempt!.id, questionId, answer)
+        .then(() => {
+          if (pendingAnswers.current[questionId] === answer) delete pendingAnswers.current[questionId];
+          setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
+        })
+        .catch(error => {
+          setSaveStates(current => ({ ...current, [questionId]: 'error' }));
+          throw error;
+        })
+        .finally(() => {
+          if (inFlightSaves.current[questionId] === save) delete inFlightSaves.current[questionId];
+        });
+      inFlightSaves.current[questionId] = save;
+      void save.catch(() => undefined);
       delete saveTimers.current[questionId];
     }, 450);
   };
@@ -98,6 +114,7 @@ export function StudentExamsPage() {
     try {
       Object.values(saveTimers.current).forEach(timer => window.clearTimeout(timer));
       saveTimers.current = {};
+      await Promise.all(Object.values(inFlightSaves.current));
       const pending = Object.entries(pendingAnswers.current);
       await Promise.all(pending.map(([questionId, answer]) => saveStudentExamAnswer(attempt.id, questionId, answer)));
       pendingAnswers.current = {};
@@ -128,13 +145,13 @@ export function StudentExamsPage() {
           {options.length > 0 ? <div className="exam-options">{options.map(option => {
             const checked = selected.includes(option.optionKey);
             return <label className={checked ? 'exam-option selected' : 'exam-option'} key={option.optionKey}>
-              <input type={multiple ? 'checkbox' : 'radio'} name={question.id} checked={checked} disabled={readOnly} onChange={() => {
+              <input type={multiple ? 'checkbox' : 'radio'} name={question.id} checked={checked} disabled={readOnly || submitting} onChange={() => {
                 const next = multiple ? (checked ? selected.filter(key => key !== option.optionKey) : [...selected, option.optionKey]) : [option.optionKey];
                 updateAnswer(question.id, { selectedOptionKeys: next });
               }}/>
               <span className="exam-option-key">{option.optionKey}</span><span>{displayContent(option.content)}</span>
             </label>;
-          })}</div> : <label className="exam-answer-field"><span>Your answer</span><textarea rows={7} disabled={readOnly} value={String(currentAnswer.text ?? '')} onChange={event => updateAnswer(question.id, { text: event.target.value })} placeholder="Type your answer here…"/></label>}
+          })}</div> : <label className="exam-answer-field"><span>Your answer</span><textarea rows={7} disabled={readOnly || submitting} value={String(currentAnswer.text ?? '')} onChange={event => updateAnswer(question.id, { text: event.target.value })} placeholder="Type your answer here…"/></label>}
           <div className="exam-question-actions"><Button variant="secondary" disabled={activeQuestion === 0} onClick={() => setActiveQuestion(value => Math.max(0, value - 1))}>Previous</Button><span>{saveStates[question.id] === 'saving' ? 'Saving…' : saveStates[question?.id ?? ''] === 'error' ? 'Save failed — edit to retry' : saveStates[question?.id ?? ''] === 'saved' ? 'All changes saved' : ''}</span><Button disabled={activeQuestion >= attempt.questions.length - 1} onClick={() => setActiveQuestion(value => Math.min(attempt.questions.length - 1, value + 1))}>Next question</Button></div>
         </Card>
         <Card className="exam-navigation-card"><h3>Question navigation</h3><p>{answeredCount} of {attempt.questions.length} answered</p><div className="exam-question-grid">{attempt.questions.map((item, index) => <button type="button" key={item.id} className={`exam-question-number ${index === activeQuestion ? 'current' : ''} ${answers[item.id] ? 'answered' : ''}`} onClick={() => setActiveQuestion(index)}>{index + 1}</button>)}</div>{!readOnly && <Button className="w-full" onClick={() => void submit()} loading={submitting}>Submit examination</Button>}</Card>
