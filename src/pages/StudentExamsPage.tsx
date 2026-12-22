@@ -35,7 +35,8 @@ export function StudentExamsPage() {
   const [error, setError] = useState('');
   const [starting, setStarting] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [dirtyQuestion, setDirtyQuestion] = useState<string | null>(null);
+  const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pendingAnswers = useRef<Record<string, Record<string, unknown>>>({});
   const [serverOffset, setServerOffset] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -64,20 +65,6 @@ export function StudentExamsPage() {
     return () => window.clearInterval(timer);
   }, [attempt, serverOffset]);
   useEffect(() => {
-    if (!attempt || !dirtyQuestion || attempt.status !== 'IN_PROGRESS') return;
-    const questionId = dirtyQuestion;
-    if (saveTimer.current) window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => {
-      const answer = answers[questionId];
-      if (!answer) return;
-      setSaveStates(current => ({ ...current, [questionId]: 'saving' }));
-      void saveStudentExamAnswer(attempt.id, questionId, answer).then(() => {
-        setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
-      }).catch(() => setSaveStates(current => ({ ...current, [questionId]: 'error' }))).finally(() => setDirtyQuestion(current => current === questionId ? null : current));
-    }, 450);
-    return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
-  }, [answers, attempt, dirtyQuestion]);
-  useEffect(() => {
     if (remaining === 0 && attempt?.status === 'IN_PROGRESS' && new Date(attempt.expiresAt).getTime() <= Date.now() + serverOffset) {
       toast.info('Time is up. Your attempt has been finalized by the server.');
       void loadAttempt(attempt.id);
@@ -96,12 +83,26 @@ export function StudentExamsPage() {
   const updateAnswer = (questionId: string, answer: Record<string, unknown>) => {
     setAnswers(current => ({ ...current, [questionId]: answer }));
     setSaveStates(current => ({ ...current, [questionId]: 'saving' }));
-    setDirtyQuestion(questionId);
+    pendingAnswers.current[questionId] = answer;
+    if (saveTimers.current[questionId]) window.clearTimeout(saveTimers.current[questionId]);
+    saveTimers.current[questionId] = window.setTimeout(() => {
+      void saveStudentExamAnswer(attempt!.id, questionId, answer).then(() => {
+        if (pendingAnswers.current[questionId] === answer) delete pendingAnswers.current[questionId];
+        setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
+      }).catch(() => setSaveStates(current => ({ ...current, [questionId]: 'error' })));
+      delete saveTimers.current[questionId];
+    }, 450);
   };
   const submit = async () => {
     if (!attempt || !window.confirm('Submit your examination now? You will not be able to change your answers.')) return;
     setSubmitting(true);
-    try { await submitStudentExam(attempt.id); toast.success('Examination submitted successfully'); await loadAttempt(attempt.id); }
+    try {
+      Object.values(saveTimers.current).forEach(timer => window.clearTimeout(timer));
+      saveTimers.current = {};
+      const pending = Object.entries(pendingAnswers.current);
+      await Promise.all(pending.map(([questionId, answer]) => saveStudentExamAnswer(attempt.id, questionId, answer)));
+      pendingAnswers.current = {};
+      await submitStudentExam(attempt.id); toast.success('Examination submitted successfully'); await loadAttempt(attempt.id); }
     catch { setError('Submission could not be confirmed. Please retry; your saved answers remain available.'); }
     finally { setSubmitting(false); }
   };
