@@ -73,16 +73,16 @@ export function StudentExamsPage() {
       setSaveStates(current => ({ ...current, [questionId]: 'saving' }));
       void saveStudentExamAnswer(attempt.id, questionId, answer).then(() => {
         setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
-      }).catch(() => setSaveStates(current => ({ ...current, [questionId]: 'error' })));
+      }).catch(() => setSaveStates(current => ({ ...current, [questionId]: 'error' }))).finally(() => setDirtyQuestion(current => current === questionId ? null : current));
     }, 450);
     return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
   }, [answers, attempt, dirtyQuestion]);
   useEffect(() => {
-    if (remaining === 0 && attempt?.status === 'IN_PROGRESS') {
+    if (remaining === 0 && attempt?.status === 'IN_PROGRESS' && new Date(attempt.expiresAt).getTime() <= Date.now() + serverOffset) {
       toast.info('Time is up. Your attempt has been finalized by the server.');
       void loadAttempt(attempt.id);
     }
-  }, [remaining, attempt, loadAttempt]);
+  }, [remaining, attempt, loadAttempt, serverOffset]);
   const answeredCount = useMemo(() => Object.keys(answers).filter(id => {
     const answer = answers[id];
     return Object.values(answer).some(value => Array.isArray(value) ? value.length > 0 : String(value ?? '').trim().length > 0);
