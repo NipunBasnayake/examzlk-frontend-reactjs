@@ -109,21 +109,22 @@ export function StudentExamsPage() {
   if (attempt) {
     const question = attempt.questions[activeQuestion];
     const currentAnswer = answers[question?.id] ?? {};
-    const questionType = question?.question.type ?? 'SHORT_ANSWER';
-    const options = question?.question.options ?? [];
+    if (!question) return <div className="student-exams-loading">This paper contains no available questions.</div>;
+    const questionType = question.question.type ?? 'SHORT_ANSWER';
+    const options = question.question.options ?? [];
     const multiple = questionType === 'MCQ_MULTIPLE';
     const selected = Array.isArray(currentAnswer.selectedOptionKeys) ? currentAnswer.selectedOptionKeys as string[] : [];
     const readOnly = attempt.status !== 'IN_PROGRESS';
     return <div className="student-exams-page">
-      <Breadcrumbs items={[{ label: 'Student portal', href: '/student-exams' }, { label: attempt.paper.title }]}/>
+      <Breadcrumbs items={[{ label: 'Student portal' }, { label: attempt.paper.title }]}/>
       <PageHeader eyebrow="ONLINE EXAMINATION" title={attempt.paper.title} description={attempt.paper.instructions ?? 'Read each question carefully. Your answers are saved automatically.'} actions={<span className={remaining < 300 ? 'exam-clock exam-clock-warning' : 'exam-clock'}><Icon name="clock"/> {attempt.status === 'IN_PROGRESS' ? formatTime(remaining) : attempt.status}</span>}/>
       {error && <p className="student-exams-error" role="alert">{error}</p>}
       {attempt.status !== 'IN_PROGRESS' && <Card className="exam-result-banner"><strong>{attempt.status === 'SUBMITTED' ? 'Your examination has been submitted' : 'This examination attempt has expired'}</strong><p>{attempt.submittedAt ? `Submitted ${localDate(attempt.submittedAt)}` : 'Your saved answers are retained.'}</p><Button onClick={() => navigate('/student-exams')}>Back to examinations</Button></Card>}
       <div className="exam-workspace">
         <Card className="exam-question-card">
-          <div className="exam-question-top"><span>Question {activeQuestion + 1} of {attempt.questions.length}</span><span>{question?.marks ?? 0} marks</span></div>
-          {question?.sectionTitle && <p className="exam-section-label">{question.sectionTitle}</p>}
-          <h2>{displayContent(question?.question.stem) || 'Question content unavailable'}</h2>
+          <div className="exam-question-top"><span>Question {activeQuestion + 1} of {attempt.questions.length}</span><span>{question.marks} marks</span></div>
+          {question.sectionTitle && <p className="exam-section-label">{question.sectionTitle}</p>}
+          <h2>{displayContent(question.question.stem) || 'Question content unavailable'}</h2>
           {options.length > 0 ? <div className="exam-options">{options.map(option => {
             const checked = selected.includes(option.optionKey);
             return <label className={checked ? 'exam-option selected' : 'exam-option'} key={option.optionKey}>
@@ -134,9 +135,9 @@ export function StudentExamsPage() {
               <span className="exam-option-key">{option.optionKey}</span><span>{displayContent(option.content)}</span>
             </label>;
           })}</div> : <label className="exam-answer-field"><span>Your answer</span><textarea rows={7} disabled={readOnly} value={String(currentAnswer.text ?? '')} onChange={event => updateAnswer(question.id, { text: event.target.value })} placeholder="Type your answer here…"/></label>}
-          <div className="exam-question-actions"><Button variant="secondary" disabled={activeQuestion === 0} onClick={() => setActiveQuestion(value => Math.max(0, value - 1))}>Previous</Button><span>{saveStates[question?.id ?? ''] === 'saving' ? 'Saving…' : saveStates[question?.id ?? ''] === 'error' ? 'Save failed — edit to retry' : saveStates[question?.id ?? ''] === 'saved' ? 'All changes saved' : ''}</span><Button disabled={activeQuestion >= attempt.questions.length - 1} onClick={() => setActiveQuestion(value => Math.min(attempt.questions.length - 1, value + 1))}>Next question</Button></div>
+          <div className="exam-question-actions"><Button variant="secondary" disabled={activeQuestion === 0} onClick={() => setActiveQuestion(value => Math.max(0, value - 1))}>Previous</Button><span>{saveStates[question.id] === 'saving' ? 'Saving…' : saveStates[question?.id ?? ''] === 'error' ? 'Save failed — edit to retry' : saveStates[question?.id ?? ''] === 'saved' ? 'All changes saved' : ''}</span><Button disabled={activeQuestion >= attempt.questions.length - 1} onClick={() => setActiveQuestion(value => Math.min(attempt.questions.length - 1, value + 1))}>Next question</Button></div>
         </Card>
-        <Card className="exam-navigation-card"><h3>Question navigation</h3><p>{answeredCount} of {attempt.questions.length} answered</p><div className="exam-question-grid">{attempt.questions.map((item, index) => <button type="button" key={item.id} className={`exam-question-number ${index === activeQuestion ? 'current' : ''} ${answers[item.id] ? 'answered' : ''}`} onClick={() => setActiveQuestion(index)}>{index + 1}</button>)}</div>{!readOnly && <Button block onClick={() => void submit()} loading={submitting}>Submit examination</Button>}</Card>
+        <Card className="exam-navigation-card"><h3>Question navigation</h3><p>{answeredCount} of {attempt.questions.length} answered</p><div className="exam-question-grid">{attempt.questions.map((item, index) => <button type="button" key={item.id} className={`exam-question-number ${index === activeQuestion ? 'current' : ''} ${answers[item.id] ? 'answered' : ''}`} onClick={() => setActiveQuestion(index)}>{index + 1}</button>)}</div>{!readOnly && <Button className="w-full" onClick={() => void submit()} loading={submitting}>Submit examination</Button>}</Card>
       </div>
     </div>;
   }
@@ -145,6 +146,6 @@ export function StudentExamsPage() {
     <PageHeader eyebrow="STUDENT PORTAL" title="My examinations" description="View your scheduled examinations, continue an attempt, and review your exam instructions."/>
     {error && <p className="student-exams-error" role="alert">{error}</p>}
     {activeAttempts.length > 0 && <section className="student-exam-section"><h2>Continue your examination</h2><div className="student-exam-grid">{activeAttempts.map(item => <Card key={item.id} className="student-exam-card"><span className="student-exam-status">IN PROGRESS</span><h3>Interrupted examination</h3><p>Your saved answers are ready to be restored.</p><Button onClick={() => navigate(`/student-exams/${item.id}`)}>Continue attempt</Button></Card>)}</div></section>}
-    <section className="student-exam-section"><h2>Available and upcoming</h2>{items.length === 0 ? <EmptyState title="No examinations available" description="Your scheduled examinations will appear here when your class has an assigned session and published paper."/> : <div className="student-exam-grid">{items.map(item => <Card key={item.id} className="student-exam-card"><div className="student-exam-card-top"><span>{item.subject.name}</span><span className={item.canStart ? 'student-exam-status ready' : 'student-exam-status'}>{item.canStart ? 'READY TO START' : 'UPCOMING'}</span></div><h3>{item.examination.title}</h3><p>{item.examination.academicYear} · {item.subject.code}</p><div className="student-exam-meta"><span><Icon name="calendar"/> {localDate(item.startsAt)}</span><span><Icon name="clock"/> {item.paper?.durationMinutes ?? '—'} min</span><span><Icon name="file-text"/> {item.paper?.questionCount ?? 0} questions</span></div>{item.instructions && <p className="student-exam-instructions">{item.instructions}</p>}{!item.paper && <p className="student-exams-muted">The examination paper has not been published yet.</p>}<Button block disabled={!item.canStart || !item.paper} loading={starting === item.id} onClick={() => void start(item.id)}>{item.canStart ? 'Start examination' : 'Not available yet'}</Button></Card>)}</div>}</section>
+    <section className="student-exam-section"><h2>Available and upcoming</h2>{items.length === 0 ? <EmptyState title="No examinations available" description="Your scheduled examinations will appear here when your class has an assigned session and published paper."/> : <div className="student-exam-grid">{items.map(item => <Card key={item.id} className="student-exam-card"><div className="student-exam-card-top"><span>{item.subject.name}</span><span className={item.canStart ? 'student-exam-status ready' : 'student-exam-status'}>{item.canStart ? 'READY TO START' : 'UPCOMING'}</span></div><h3>{item.examination.title}</h3><p>{item.examination.academicYear} · {item.subject.code}</p><div className="student-exam-meta"><span><Icon name="calendar"/> {localDate(item.startsAt)}</span><span><Icon name="clock"/> {item.paper?.durationMinutes ?? '—'} min</span><span><Icon name="file-text"/> {item.paper?.questionCount ?? 0} questions</span></div>{item.instructions && <p className="student-exam-instructions">{item.instructions}</p>}{!item.paper && <p className="student-exams-muted">The examination paper has not been published yet.</p>}<Button className="w-full" disabled={!item.canStart || !item.paper} loading={starting === item.id} onClick={() => void start(item.id)}>{item.canStart ? 'Start examination' : 'Not available yet'}</Button></Card>)}</div>}</section>
   </div>;
 }
