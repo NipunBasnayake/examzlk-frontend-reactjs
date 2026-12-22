@@ -91,18 +91,16 @@ export function StudentExamsPage() {
     pendingAnswers.current[questionId] = answer;
     if (saveTimers.current[questionId]) window.clearTimeout(saveTimers.current[questionId]);
     saveTimers.current[questionId] = window.setTimeout(() => {
-      const save = saveStudentExamAnswer(attempt!.id, questionId, answer)
-        .then(() => {
-          if (pendingAnswers.current[questionId] === answer) delete pendingAnswers.current[questionId];
-          setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
-        })
-        .catch(error => {
-          setSaveStates(current => ({ ...current, [questionId]: 'error' }));
-          throw error;
-        })
-        .finally(() => {
-          if (inFlightSaves.current[questionId] === save) delete inFlightSaves.current[questionId];
-        });
+      const previous = inFlightSaves.current[questionId] ?? Promise.resolve();
+      const save = previous.catch(() => undefined).then(() =>
+        saveStudentExamAnswer(attempt!.id, questionId, answer)
+      ).then(() => {
+        if (pendingAnswers.current[questionId] === answer) delete pendingAnswers.current[questionId];
+        setSaveStates(current => ({ ...current, [questionId]: 'saved' }));
+      }).catch(error => {
+        setSaveStates(current => ({ ...current, [questionId]: 'error' }));
+        throw error;
+      });
       inFlightSaves.current[questionId] = save;
       void save.catch(() => undefined);
       delete saveTimers.current[questionId];
