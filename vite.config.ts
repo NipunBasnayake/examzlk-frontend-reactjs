@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig(({ mode }) => {
-  const isTest = mode === 'test' || process.env.VITEST === 'true';
+  const isTest = mode === 'test';
   return {
     plugins: [react(), ...(isTest ? [] : [tailwindcss()])],
     server: { port: 5173 },
