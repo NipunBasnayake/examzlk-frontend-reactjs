@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Breadcrumbs, Button, Card, EmptyState, PageHeader } from '../components/ui';
+import { useOptionalAuth } from '../app/auth';
 import { autoGradeAttempt, getMarkingAttempt, getMarkingQueue, publishAttemptResult, saveQuestionMark, type MarkingAttempt, type MarkingQueueItem } from '../services/api/marking';
 import './MarkingPage.css';
 
@@ -16,6 +17,8 @@ function readable(value: unknown): string {
 }
 
 export function MarkingPage() {
+  const auth = useOptionalAuth();
+  const canPublish = auth?.workspaceContext?.permissions.includes('results.publish') ?? false;
   const [queue, setQueue] = useState<MarkingQueueItem[]>([]);
   const [selected, setSelected] = useState<MarkingAttempt | null>(null);
   const [loading, setLoading] = useState(true);
@@ -96,7 +99,7 @@ export function MarkingPage() {
             <div className="marking-input-row"><label>Marks awarded<input type="number" min="0" max={question.marks} step="0.5" value={marks[question.questionId] ?? '0'} onChange={event => setMarks(current => ({ ...current, [question.questionId]: event.target.value }))} /></label><label className="marking-feedback">Feedback<textarea rows={2} value={feedback[question.questionId] ?? ''} onChange={event => setFeedback(current => ({ ...current, [question.questionId]: event.target.value }))} placeholder="Optional feedback for this answer" /></label><Button size="compact" disabled={busy || selected.result?.status === 'PUBLISHED'} onClick={() => void saveMark(question.questionId, question.marks)}>Save mark</Button></div>
             {question.mark && <p className="marking-saved-note">{question.mark.autoMarked ? 'Automatically marked' : 'Manually marked'} · {question.mark.awardedMarks} marks</p>}
           </Card>)}
-          <Card className="marking-publish-row"><div><strong>Result publication</strong><p>{selected.result?.status === 'READY' ? 'All questions are marked. This result can be published.' : selected.result?.status === 'PUBLISHED' ? 'This result is already visible to the student.' : 'Complete all question marks before publishing.'}</p></div><Button disabled={busy || selected.result?.status !== 'READY'} onClick={() => void publish()}>{selected.result?.status === 'PUBLISHED' ? 'Published' : 'Publish result'}</Button></Card>
+          <Card className="marking-publish-row"><div><strong>Result publication</strong><p>{selected.result?.status === 'READY' ? 'All questions are marked. This result can be published.' : selected.result?.status === 'PUBLISHED' ? 'This result is already visible to the student.' : 'Complete all question marks before publishing.'}</p></div>{canPublish ? <Button disabled={busy || selected.result?.status !== 'READY'} onClick={() => void publish()}>{selected.result?.status === 'PUBLISHED' ? 'Published' : 'Publish result'}</Button> : <span className="marking-muted">A workspace administrator publishes verified results.</span>}</Card>
         </>}
       </div>
     </div>
