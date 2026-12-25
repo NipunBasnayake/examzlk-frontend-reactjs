@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { apiRequest, setAccessToken, setWorkspaceId } from '../services/api/client';
+import { apiRequest, AUTH_INVALIDATED_EVENT, clearAuthState, setAccessToken, setWorkspaceId } from '../services/api/client';
 
 export type Workspace = { id: string; name: string; slug: string; status: string };
 export type WorkspaceContext = { tenant: Workspace; membership: { id: string; status: string }; roles: string[]; permissions: string[]; version: number };
@@ -16,7 +16,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [workspaceContext, setWorkspaceContext] = useState<WorkspaceContext | null>(null);
   const [switchingWorkspace, setSwitchingWorkspace] = useState(false);
   const switchVersion = useRef(0);
-  useEffect(() => { let active = true; apiRequest<{ accessToken: string }>('/auth/refresh', { method: 'POST' }).then((data) => { if (active) { setAccessToken(data.accessToken); setToken(data.accessToken); } }).catch(() => undefined).finally(() => active && setReady(true)); const onMessage = (event: MessageEvent) => { if (event.data === 'logout') { setAccessToken(null); setToken(null); setWorkspaceId(null); setWorkspace(null); setWorkspaceContext(null); setWorkspaces([]); } }; channel?.addEventListener('message', onMessage); return () => { active = false; channel?.removeEventListener('message', onMessage); }; }, []);
+  useEffect(() => {
+    let active = true;
+    apiRequest<{ accessToken: string }>('/auth/refresh', { method: 'POST' }).then((data) => { if (active) { setAccessToken(data.accessToken); setToken(data.accessToken); } }).catch(() => undefined).finally(() => active && setReady(true));
+    const clearLocalAuth = () => { setAccessToken(null); setToken(null); setWorkspaceId(null); setWorkspace(null); setWorkspaceContext(null); setWorkspaces([]); };
+    const onMessage = (event: MessageEvent) => { if (event.data === 'logout') clearLocalAuth(); };
+    window.addEventListener(AUTH_INVALIDATED_EVENT, clearLocalAuth);
+    channel?.addEventListener('message', onMessage);
+    return () => { active = false; window.removeEventListener(AUTH_INVALIDATED_EVENT, clearLocalAuth); channel?.removeEventListener('message', onMessage); };
+  }, []);
   const loadWorkspaces = useCallback(async () => { const data = await apiRequest<Workspace[]>('/tenants'); setWorkspaces(data); return data; }, []);
   const selectWorkspace = useCallback(async (id: string) => {
     const version = ++switchVersion.current;
@@ -33,7 +41,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register: (input) => apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(input), headers: { 'Content-Type': 'application/json' } }),
     switchingWorkspace, loadWorkspaces, selectWorkspace,
     clearWorkspace: () => { setWorkspaceId(null); setWorkspace(null); setWorkspaceContext(null); },
-    logout: async () => { await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined); setAccessToken(null); setToken(null); setWorkspaceId(null); setWorkspace(null); setWorkspaceContext(null); setWorkspaces([]); channel?.postMessage('logout'); },
+    logout: async () => { await apiRequest('/auth/logout', { method: 'POST' }).catch(() => undefined); clearAuthState(); setToken(null); setWorkspace(null); setWorkspaceContext(null); setWorkspaces([]); channel?.postMessage('logout'); },
   }), [ready, token, workspace, workspaceContext, workspaces, switchingWorkspace, loadWorkspaces, selectWorkspace]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
