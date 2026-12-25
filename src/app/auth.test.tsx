@@ -5,6 +5,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 const api = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('../services/api/client', () => ({
   apiRequest: api.request,
+  AUTH_INVALIDATED_EVENT: 'examz-auth-invalidated',
+  clearAuthState: vi.fn(),
   setAccessToken: vi.fn(),
   setWorkspaceId: vi.fn(),
 }));
