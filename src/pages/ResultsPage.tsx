@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Breadcrumbs, Card, EmptyState, PageHeader } from '../components/ui';
+import './ResultsPage.css';
 import { getMyPublishedResults, getPublishedResults, type PublishedResult } from '../services/api/marking';
 
 export function ResultsPage({ mine = false }: { mine?: boolean }) {
